@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水印添加工具 · 自由定位 & 渐变文字 & 丰富字体</title>
+    <style>
+        :root {
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary: #4f6ef7;
+            --primary-hover: #3b54d4;
+            --primary-light: #eef1ff;
+            --text: #2c3e50;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+            --border-focus: #4f6ef7;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.05);
+            --shadow-lg: 0 10px 25px rgba(0,0,0,0.1), 0 4px 10px rgba(0,0,0,0.06);
+            --radius: 12px;
+            --radius-sm: 8px;
+            --radius-xs: 6px;
+            --transition: 0.2s ease;
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh; line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .header {
+            background: var(--card-bg); border-bottom: 1px solid var(--border);
+            padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;
+            box-shadow: var(--shadow-sm); position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px);
+        }
+        .header .logo { display: flex; align-items: center; gap: 10px; font-size: 1.25rem; font-weight: 700; }
+        .header .logo .icon {
+            width: 38px; height: 38px; background: linear-gradient(135deg, #4f6ef7, #7b8cff);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.2rem; color: #fff;
+        }
+        .header .badge { font-size: 0.78rem; color: var(--text-secondary); background: var(--bg); padding: 5px 12px; border-radius: 20px; }
+
+        .main-container { display: flex; gap: 20px; padding: 20px 24px; max-width: 1400px; margin: 0 auto; min-height: calc(100vh - 130px); }
+        .sidebar { width: 390px; min-width: 390px; display: flex; flex-direction: column; gap: 16px; flex-shrink: 0; }
+        .card { background: var(--card-bg); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border); }
+        .card-title { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+        .card-title::before { content:''; width:4px; height:18px; background:var(--primary); border-radius:2px; }
+
+        .upload-area {
+            border: 2px dashed var(--border); border-radius: var(--radius-sm); padding: 28px 20px;
+            text-align: center; cursor: pointer; transition: all var(--transition); background: #fafbfc; position: relative;
+        }
+        .upload-area:hover { border-color: var(--primary); background: #f8f9ff; }
+        .upload-area.drag-over { border-color: var(--primary); background: var(--primary-light); box-shadow: 0 0 0 4px rgba(79,110,247,0.1); }
+        .upload-area.has-image { border-style: solid; border-color: #d1d5db; padding: 10px; background: #fafbfc; }
+        .upload-area input[type="file"] { display: none; }
+        .upload-preview-thumb { width: 100%; max-height: 120px; object-fit: contain; border-radius: 4px; }
+        .upload-info-row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; font-size: 0.78rem; color: var(--text-secondary); }
+        .btn-remove { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.78rem; font-weight: 500; padding: 4px 10px; border-radius: 4px; }
+        .btn-remove:hover { background: #fef2f2; }
+
+        .tab-row { display: flex; gap: 4px; background: #f3f4f6; border-radius: var(--radius-xs); padding: 4px; }
+        .tab-btn { flex:1; padding:9px 14px; border:none; background:transparent; border-radius:5px; cursor:pointer; font-weight:600; font-size:0.85rem; color:var(--text-secondary); transition:all var(--transition); }
+        .tab-btn.active { background:#fff; color:var(--primary); box-shadow:0 1px 3px rgba(0,0,0,0.1); }
+        .tab-btn:hover:not(.active) { color:var(--text); }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group:last-child { margin-bottom: 0; }
+        .form-label { display: flex; align-items: center; justify-content: space-between; font-size:0.82rem; font-weight:600; color:var(--text); margin-bottom:5px; }
+        .form-label .val { font-weight:400; color:var(--text-secondary); font-size:0.75rem; }
+        input[type="text"], input[type="number"], select {
+            width:100%; padding:9px 12px; border:1.5px solid var(--border); border-radius:var(--radius-xs);
+            font-size:0.9rem; font-family:inherit; background:#fafbfc; color:var(--text);
+        }
+        input[type="text"]:focus, input[type="number"]:focus, select:focus {
+            outline:none; border-color:var(--border-focus); box-shadow:0 0 0 3px rgba(79,110,247,0.08); background:#fff;
+        }
+        input[type="range"] { -webkit-appearance:none; width:100%; height:6px; border-radius:3px; background:#e5e7eb; outline:none; margin:4px 0; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:2px solid var(--primary); cursor:pointer; box-shadow:0 1px 4px rgba(0,0,0,0.12); }
+        input[type="color"] { -webkit-appearance:none; width:38px; height:34px; border:2px solid var(--border); border-radius:var(--radius-xs); cursor:pointer; padding:3px; background:#fff; }
+        .color-row { display: flex; align-items: center; gap: 10px; }
+        .color-row input[type="text"] { flex:1; }
+        .preset-colors { display: flex; gap:6px; flex-wrap:wrap; }
+        .preset-color-dot { width:26px; height:26px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:all var(--transition); flex-shrink:0; }
+        .preset-color-dot:hover { border-color:var(--primary); transform:scale(1.15); }
+        .preset-color-dot.active { border-color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.2); }
+
+        .position-grid { display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:4px; width:100%; max-width:200px; margin:0 auto; aspect-ratio:1; }
+        .position-cell { border:2px solid #e5e7eb; border-radius:5px; cursor:pointer; background:#fafbfc; display:flex; align-items:center; justify-content:center; font-size:0.65rem; color:#c5c9d2; font-weight:600; transition:all var(--transition); }
+        .position-cell:hover { border-color:#bcc1ca; background:#f0f1f5; }
+        .position-cell.active { border-color:var(--primary); background:var(--primary-light); color:var(--primary); box-shadow:0 0 0 3px rgba(79,110,247,0.12); }
+        .position-cell .dot { width:8px; height:8px; border-radius:50%; background:#d1d5db; }
+        .position-cell.active .dot { background:var(--primary); width:10px; height:10px; }
+
+        .toggle-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+        .toggle-label { font-size:0.82rem; font-weight:600; }
+        .toggle-switch { position:relative; width:46px; height:26px; flex-shrink:0; }
+        .toggle-switch input { opacity:0; width:0; height:0; }
+        .toggle-slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background:#d1d5db; border-radius:26px; transition:var(--transition); }
+        .toggle-slider::before { content:''; position:absolute; height:20px; width:20px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:var(--transition); box-shadow:0 1px 3px rgba(0,0,0,0.15); }
+        .toggle-switch input:checked+.toggle-slider { background:var(--primary); }
+        .toggle-switch input:checked+.toggle-slider::before { transform:translateX(20px); }
+
+        .preset-chips { display:flex; flex-wrap:wrap; gap:6px; }
+        .preset-chip { padding:5px 11px; border-radius:16px; font-size:0.75rem; cursor:pointer; border:1.5px solid var(--border); background:#fff; transition:all var(--transition); white-space:nowrap; }
+        .preset-chip:hover { border-color:var(--primary); color:var(--primary); background:var(--primary-light); }
+        .preset-chip.active-preset { border-color:var(--primary); background:var(--primary-light); color:var(--primary); font-weight:600; }
+
+        .preview-area { flex:1; display:flex; flex-direction:column; gap:16px; min-width:0; }
+        .preview-card { flex:1; background:var(--card-bg); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative; min-height:400px; padding:20px; }
+        .preview-placeholder { text-align:center; color:#c5c9d2; user-select:none; }
+        .preview-placeholder .ph-icon { font-size:5rem; display:block; margin-bottom:12px; opacity:0.5; }
+        .preview-card canvas { max-width:100%; max-height:100%; border-radius:4px; box-shadow:0 2px 12px rgba(0,0,0,0.08); }
+        .preview-info-bar { display:flex; align-items:center; gap:16px; font-size:0.78rem; color:var(--text-secondary); }
+        .btn { padding:10px 20px; border-radius:var(--radius-xs); font-weight:600; font-size:0.9rem; cursor:pointer; border:none; transition:all var(--transition); display:inline-flex; align-items:center; gap:7px; font-family:inherit; }
+        .btn-primary { background:var(--primary); color:#fff; box-shadow:0 2px 8px rgba(79,110,247,0.3); }
+        .btn-primary:hover { background:var(--primary-hover); }
+        .btn-outline { background:#fff; color:var(--text); border:1.5px solid var(--border); }
+        .btn-outline:hover { background:#f9fafb; }
+        .btn-block { width:100%; justify-content:center; }
+        .btn-sm { padding:6px 14px; font-size:0.8rem; }
+        .btn-group { display:flex; gap:8px; flex-wrap:wrap; }
+
+        .footer { text-align:center; padding:16px 24px; font-size:0.75rem; color:#b0b7c3; border-top:1px solid var(--border); background:var(--card-bg); }
+        .toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(100px); background:#1f2937; color:#fff; padding:10px 22px; border-radius:25px; font-size:0.85rem; z-index:999; transition:transform 0.35s cubic-bezier(0.175,0.885,0.32,1.275); box-shadow:0 8px 24px rgba(0,0,0,0.25); pointer-events:none; }
+        .toast.show { transform:translateX(-50%) translateY(0); }
+        .toast.success { background:#059669; }
+        .toast.error { background:#dc2626; }
+
+        .free-pos-hint { background:#f0f4ff; padding:8px; border-radius:6px; font-size:0.75rem; color:var(--primary); display:flex; align-items:center; gap:6px; }
+        .coords-display { display:flex; gap:8px; align-items:center; font-size:0.78rem; color:var(--text-secondary); }
+        .coords-display input { width:70px; padding:4px 8px; }
+    </style>
+</head>
+<body>
+<header class="header">
+    <div class="logo"><span class="icon">💧</span>水印工具</div>
+    <span class="badge">🖼️ 自由定位 · 渐变文字 · 20+字体</span>
+</header>
+
+<div class="main-container">
+    <aside class="sidebar">
+        <div class="card">
+            <div class="card-title">📤 上传图片</div>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="fileInput" accept="image/*">
+                <div id="uploadPlaceholder"><div class="upload-icon">🖼️</div><div class="upload-text">点击上传或拖拽图片</div><div class="upload-hint">JPG / PNG / WebP / BMP</div></div>
+                <div id="uploadHasImage" style="display:none;">
+                    <img id="uploadThumb" class="upload-preview-thumb" src="" alt="预览">
+                    <div class="upload-info-row"><span id="uploadImageInfo"></span><button class="btn-remove" id="btnRemoveImage">✕ 移除</button></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" id="settingsCard">
+            <div class="card-title">⚙️ 水印设置</div>
+            <div class="tab-row" style="margin-bottom:16px;">
+                <button class="tab-btn active" data-tab="text">📝 文字水印</button>
+                <button class="tab-btn" data-tab="image">🖼️ 图片水印</button>
+            </div>
+
+            <div id="textSettings">
+                <div class="form-group"><label class="form-label">水印文字</label><input type="text" id="watermarkText" value="© 版权所有"></div>
+                <div class="form-group"><label class="form-label">快捷文字</label><div class="preset-chips" id="presetTextChips"><span class="preset-chip active-preset" data-text="© 版权所有">© 版权所有</span><span class="preset-chip" data-text="机密文件">机密文件</span><span class="preset-chip" data-text="禁止转载">禁止转载</span><span class="preset-chip" data-text="内部资料">内部资料</span><span class="preset-chip" data-text="仅供参考">仅供参考</span><span class="preset-chip" data-text="CONFIDENTIAL">CONFIDENTIAL</span></div></div>
+                <div class="form-group"><label class="form-label">字体大小 <span class="val" id="fontSizeVal">40px</span></label><input type="range" id="fontSize" min="10" max="160" value="40"></div>
+                <div class="form-group">
+                    <label class="form-label">字体样式</label>
+                    <select id="fontFamily">
+                        <optgroup label="💎 常用中文">
+                            <option value="PingFang SC, Microsoft YaHei, sans-serif">苹方 / 微软雅黑 (现代无衬线)</option>
+                            <option value="SimSun, STSong, serif">宋体 (衬线)</option>
+                            <option value="SimHei, STHeiti, sans-serif">黑体 (无衬线)</option>
+                            <option value="KaiTi, STKaiti, serif">楷体 (手写风格)</option>
+                            <option value="FangSong, STFangsong, serif">仿宋 (公文风格)</option>
+                            <option value="STLiti, STSong, serif">隶书 (古典风格)</option>
+                            <option value="YouYuan, STYuanti, sans-serif">幼圆 (圆体)</option>
+                            <option value="STXinwei, STKaiti, cursive">新魏 (书法风格)</option>
+                        </optgroup>
+                        <optgroup label="🌐 常用英文字体">
+                            <option value="Arial, Helvetica, sans-serif">Arial (经典无衬线)</option>
+                            <option value="Verdana, Geneva, sans-serif">Verdana (宽屏无衬线)</option>
+                            <option value="Tahoma, Geneva, sans-serif">Tahoma (紧凑无衬线)</option>
+                            <option value="Trebuchet MS, Helvetica, sans-serif">Trebuchet MS (现代无衬线)</option>
+                            <option value="Georgia, 'Times New Roman', serif">Georgia (优雅衬线)</option>
+                            <option value="'Times New Roman', Times, serif">Times New Roman (经典衬线)</option>
+                            <option value="'Courier New', Courier, monospace">Courier New (等宽字体)</option>
+                            <option value="Impact, Charcoal, sans-serif">Impact (厚重标题)</option>
+                            <option value="'Comic Sans MS', cursive, sans-serif">Comic Sans MS (手写体)</option>
+                        </optgroup>
+                        <optgroup label="✨ 艺术/特殊字体">
+                            <option value="'Palatino Linotype', 'Book Antiqua', Palatino, serif">Palatino (古典衬线)</option>
+                            <option value="'Lucida Sans Unicode', 'Lucida Grande', sans-serif">Lucida Sans (清晰无衬线)</option>
+                            <option value="Garamond, 'Times New Roman', serif">Garamond (老式衬线)</option>
+                            <option value="'Segoe UI', Tahoma, Geneva, sans-serif">Segoe UI (Windows 现代)</option>
+                            <option value="'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif">Franklin Gothic (窄粗体)</option>
+                            <option value="'Century Gothic', Futura, sans-serif">Century Gothic (几何无衬线)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- 渐变文字开关 -->
+                <div class="toggle-row" style="margin-bottom:12px;">
+                    <span class="toggle-label">🌈 渐变文字</span>
+                    <label class="toggle-switch"><input type="checkbox" id="gradientEnabled"><span class="toggle-slider"></span></label>
+                </div>
+                <div id="gradientSettings" style="display:none;">
+                    <div class="form-group"><label class="form-label">渐变起始色</label><input type="color" id="gradientColor1" value="#4f6ef7"></div>
+                    <div class="form-group"><label class="form-label">渐变结束色</label><input type="color" id="gradientColor2" value="#ec4899"></div>
+                    <div class="form-group"><label class="form-label">渐变角度 <span class="val" id="gradientAngleVal">0°</span></label><input type="range" id="gradientAngle" min="0" max="360" value="0"></div>
+                </div>
+
+                <div id="solidColorSettings">
+                    <div class="form-group"><label class="form-label">水印颜色</label><div class="color-row"><input type="color" id="textColor" value="#000000"><input type="text" id="textColorHex" value="#000000" maxlength="7" style="width:85px;"></div>
+                        <div class="preset-colors" style="margin-top:8px;" id="presetColorDots"><span class="preset-color-dot active" data-color="#000000" style="background:#000000;"></span><span class="preset-color-dot" data-color="#ffffff" style="background:#fff;border:2px solid #ddd;"></span><span class="preset-color-dot" data-color="#ef4444" style="background:#ef4444;"></span><span class="preset-color-dot" data-color="#6b7280" style="background:#6b7280;"></span><span class="preset-color-dot" data-color="#3b82f6" style="background:#3b82f6;"></span><span class="preset-color-dot" data-color="#f59e0b" style="background:#f59e0b;"></span></div>
+                    </div>
+                </div>
+
+                <div class="form-group"><label class="form-label">透明度 <span class="val" id="textOpacityVal">60%</span></label><input type="range" id="textOpacity" min="5" max="100" value="60"></div>
+                <div class="form-group"><label class="form-label">旋转角度 <span class="val" id="textRotationVal">0°</span></label><input type="range" id="textRotation" min="-90" max="90" value="0"></div>
+            </div>
+
+            <div id="imageSettings" style="display:none;">
+                <div class="form-group"><label class="form-label">水印图片</label><div class="upload-area" id="watermarkUploadArea" style="padding:16px;"><input type="file" id="watermarkFileInput" accept="image/*"><div id="wmUploadPlaceholder"><span>📎 点击上传水印</span></div><div id="wmUploadHasImage" style="display:none;"><img id="wmThumb" style="max-height:50px;max-width:100%;"><button class="btn-remove" id="btnRemoveWm">移除</button></div></div></div>
+                <div class="form-group"><label class="form-label">缩放比例 <span class="val" id="wmScaleVal">50%</span></label><input type="range" id="wmScale" min="5" max="200" value="50"></div>
+                <div class="form-group"><label class="form-label">透明度 <span class="val" id="wmOpacityVal">60%</span></label><input type="range" id="wmOpacity" min="5" max="100" value="60"></div>
+                <div class="form-group"><label class="form-label">旋转角度 <span class="val" id="wmRotationVal">0°</span></label><input type="range" id="wmRotation" min="-90" max="90" value="0"></div>
+            </div>
+
+            <div class="toggle-row" style="margin-top:12px;"><span class="toggle-label">平铺水印</span><label class="toggle-switch"><input type="checkbox" id="tileMode"><span class="toggle-slider"></span></label></div>
+            <div id="tileSpacingGroup" style="display:none;">
+                <div class="form-group"><label class="form-label">水平间距 <span class="val" id="tileSpacingXVal">180px</span></label><input type="range" id="tileSpacingX" min="60" max="500" value="180"></div>
+                <div class="form-group"><label class="form-label">垂直间距 <span class="val" id="tileSpacingYVal">180px</span></label><input type="range" id="tileSpacingY" min="60" max="500" value="180"></div>
+            </div>
+
+            <div id="positionModeGroup">
+                <div class="form-group"><label class="form-label">定位模式</label>
+                    <div class="tab-row"><button class="tab-btn active" data-posmode="grid">九宫格</button><button class="tab-btn" data-posmode="free">自由拖动</button></div>
+                </div>
+                <div id="gridPositionPanel">
+                    <div class="position-grid" id="positionGrid">
+                        <div class="position-cell" data-pos="top-left">↖</div><div class="position-cell" data-pos="top-center">↑</div><div class="position-cell" data-pos="top-right">↗</div>
+                        <div class="position-cell" data-pos="middle-left">←</div><div class="position-cell active" data-pos="center">⊕</div><div class="position-cell" data-pos="middle-right">→</div>
+                        <div class="position-cell" data-pos="bottom-left">↙</div><div class="position-cell" data-pos="bottom-center">↓</div><div class="position-cell" data-pos="bottom-right">↘</div>
+                    </div>
+                    <div class="form-group"><label class="form-label">边距 <span class="val" id="marginVal">30px</span></label><input type="range" id="marginSlider" min="5" max="150" value="30"></div>
+                </div>
+                <div id="freePositionPanel" style="display:none;">
+                    <div class="free-pos-hint">🖱️ 在预览图上拖动水印，或直接输入坐标</div>
+                    <div class="coords-display" style="margin-top:8px;">
+                        <span>X:</span><input type="number" id="freePosX" value="0" step="1">
+                        <span>Y:</span><input type="number" id="freePosY" value="0" step="1">
+                        <button class="btn btn-sm btn-outline" id="resetFreePos">重置中心</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-group"><button class="btn btn-primary btn-block" id="btnDownload">💾 下载图片</button><button class="btn btn-outline btn-sm" id="btnReset">🔄 重置</button></div>
+        <div style="display:flex;gap:8px;margin-top:4px;font-size:0.75rem;color:var(--text-secondary);align-items:center;justify-content:center;">
+            <label><input type="radio" name="downloadFormat" value="png" checked> PNG</label>
+            <label><input type="radio" name="downloadFormat" value="jpeg"> JPEG (90%)</label>
+        </div>
+    </aside>
+
+    <section class="preview-area">
+        <div class="preview-card" id="previewCard">
+            <div class="preview-placeholder" id="previewPlaceholder"><span class="ph-icon">📷</span><span>请上传图片</span></div>
+            <canvas id="previewCanvas" style="display:none;"></canvas>
+        </div>
+        <div class="preview-info-bar" id="previewInfoBar" style="display:none;"><span>🟢 实时预览</span><span id="infoDimensions"></span><span id="infoFileSize"></span></div>
+    </section>
+</div>
+<footer class="footer">水印添加工具 · 所有处理均在浏览器本地完成</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+    (function() {
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadPlaceholder = document.getElementById('uploadPlaceholder');
+        const uploadHasImage = document.getElementById('uploadHasImage');
+        const uploadThumb = document.getElementById('uploadThumb');
+        const uploadImageInfo = document.getElementById('uploadImageInfo');
+        const btnRemoveImage = document.getElementById('btnRemoveImage');
+        const previewPlaceholder = document.getElementById('previewPlaceholder');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewCard = document.getElementById('previewCard');
+        const previewInfoBar = document.getElementById('previewInfoBar');
+        const infoDimensions = document.getElementById('infoDimensions');
+        const infoFileSize = document.getElementById('infoFileSize');
+
+        const tabBtns = document.querySelectorAll('.tab-btn[data-tab]');
+        const textSettings = document.getElementById('textSettings');
+        const imageSettings = document.getElementById('imageSettings');
+        const watermarkText = document.getElementById('watermarkText');
+        const fontSizeSlider = document.getElementById('fontSize');
+        const fontSizeVal = document.getElementById('fontSizeVal');
+        const fontFamily = document.getElementById('fontFamily');
+        const textColor = document.getElementById('textColor');
+        const textColorHex = document.getElementById('textColorHex');
+        const textOpacity = document.getElementById('textOpacity');
+        const textOpacityVal = document.getElementById('textOpacityVal');
+        const textRotation = document.getElementById('textRotation');
+        const textRotationVal = document.getElementById('textRotationVal');
+        const gradientEnabled = document.getElementById('gradientEnabled');
+        const gradientSettings = document.getElementById('gradientSettings');
+        const solidColorSettings = document.getElementById('solidColorSettings');
+        const gradientColor1 = document.getElementById('gradientColor1');
+        const gradientColor2 = document.getElementById('gradientColor2');
+        const gradientAngle = document.getElementById('gradientAngle');
+        const gradientAngleVal = document.getElementById('gradientAngleVal');
+        const tileMode = document.getElementById('tileMode');
+        const tileSpacingGroup = document.getElementById('tileSpacingGroup');
+        const positionModeGroup = document.getElementById('positionModeGroup');
+        const gridPositionPanel = document.getElementById('gridPositionPanel');
+        const freePositionPanel = document.getElementById('freePositionPanel');
+        const tileSpacingX = document.getElementById('tileSpacingX');
+        const tileSpacingY = document.getElementById('tileSpacingY');
+        const tileSpacingXVal = document.getElementById('tileSpacingXVal');
+        const tileSpacingYVal = document.getElementById('tileSpacingYVal');
+        const positionGrid = document.getElementById('positionGrid');
+        const marginSlider = document.getElementById('marginSlider');
+        const marginVal = document.getElementById('marginVal');
+        const freePosX = document.getElementById('freePosX');
+        const freePosY = document.getElementById('freePosY');
+        const resetFreePos = document.getElementById('resetFreePos');
+        const wmScale = document.getElementById('wmScale');
+        const wmScaleVal = document.getElementById('wmScaleVal');
+        const wmOpacity = document.getElementById('wmOpacity');
+        const wmOpacityVal = document.getElementById('wmOpacityVal');
+        const wmRotation = document.getElementById('wmRotation');
+        const wmRotationVal = document.getElementById('wmRotationVal');
+        const watermarkUploadArea = document.getElementById('watermarkUploadArea');
+        const watermarkFileInput = document.getElementById('watermarkFileInput');
+        const wmUploadPlaceholder = document.getElementById('wmUploadPlaceholder');
+        const wmUploadHasImage = document.getElementById('wmUploadHasImage');
+        const wmThumb = document.getElementById('wmThumb');
+        const btnRemoveWm = document.getElementById('btnRemoveWm');
+        const btnDownload = document.getElementById('btnDownload');
+        const btnReset = document.getElementById('btnReset');
+        const toast = document.getElementById('toast');
+        const presetTextChips = document.getElementById('presetTextChips');
+        const presetColorDots = document.getElementById('presetColorDots');
+
+        let originalImage = null, originalFile = null, watermarkImage = null;
+        let currentTab = 'text';
+        let selectedPosition = 'center';
+        let positionMode = 'grid';
+        let freeWatermarkX = 0, freeWatermarkY = 0;
+        let isDragging = false;
+        let toastTimer = null;
+
+        const renderCanvas = document.createElement('canvas');
+        const renderCtx = renderCanvas.getContext('2d');
+
+        function showToast(msg, type='') {
+            if(toastTimer) clearTimeout(toastTimer);
+            toast.textContent = msg;
+            toast.className = 'toast '+type+' show';
+            toastTimer = setTimeout(()=>{ toast.classList.remove('show'); toast.className='toast'; }, 2200);
+        }
+
+        function formatFileSize(bytes) {
+            if(!bytes) return '-';
+            return bytes<1024?bytes+' B':(bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(2)+' MB');
+        }
+
+        function getDownloadFormat() {
+            const sel = document.querySelector('input[name="downloadFormat"]:checked');
+            return sel ? sel.value : 'png';
+        }
+
+        function renderWatermark() {
+            if(!originalImage) {
+                previewCanvas.style.display='none'; previewPlaceholder.style.display='';
+                previewInfoBar.style.display='none'; return;
+            }
+            const imgW = originalImage.naturalWidth, imgH = originalImage.naturalHeight;
+            renderCanvas.width = imgW; renderCanvas.height = imgH;
+            renderCtx.clearRect(0,0,imgW,imgH);
+            renderCtx.drawImage(originalImage,0,0,imgW,imgH);
+
+            const isTile = tileMode.checked;
+            if(currentTab==='text') drawTextWatermark(renderCtx, imgW, imgH, isTile);
+            else drawImageWatermark(renderCtx, imgW, imgH, isTile);
+
+            previewCanvas.width = imgW; previewCanvas.height = imgH;
+            const pCtx = previewCanvas.getContext('2d');
+            pCtx.clearRect(0,0,imgW,imgH);
+            pCtx.drawImage(renderCanvas,0,0);
+            previewCanvas.style.display='block'; previewPlaceholder.style.display='none';
+            previewInfoBar.style.display='flex';
+            infoDimensions.textContent = '尺寸: '+imgW+' × '+imgH+' px';
+            infoFileSize.textContent = '原始大小: '+(originalFile?formatFileSize(originalFile.size):'-');
+        }
+
+        function drawTextWatermark(ctx, imgW, imgH, isTile) {
+            const text = watermarkText.value.trim();
+            if(!text) return;
+            const fontSize = parseInt(fontSizeSlider.value);
+            const fontFam = fontFamily.value;
+            const opacity = parseInt(textOpacity.value)/100;
+            const rotation = parseInt(textRotation.value)*Math.PI/180;
+            const margin = parseInt(marginSlider.value);
+            ctx.save();
+            ctx.font = `${fontSize}px ${fontFam}`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.globalAlpha = opacity;
+
+            if(gradientEnabled.checked) {
+                const c1 = gradientColor1.value, c2 = gradientColor2.value;
+                const angle = parseInt(gradientAngle.value) * Math.PI/180;
+                const textWidth = ctx.measureText(text).width;
+                const textHeight = fontSize;
+                const cx = textWidth/2, cy = textHeight/2;
+                const radius = Math.sqrt(cx*cx+cy*cy);
+                const x1 = cx - Math.cos(angle)*radius, y1 = cy - Math.sin(angle)*radius;
+                const x2 = cx + Math.cos(angle)*radius, y2 = cy + Math.sin(angle)*radius;
+                const gradient = ctx.createLinearGradient(x1, y1, x2, y2);
+                gradient.addColorStop(0, c1); gradient.addColorStop(1, c2);
+                ctx.fillStyle = gradient;
+            } else {
+                ctx.fillStyle = textColor.value;
+            }
+
+            if(isTile) {
+                const spX = parseInt(tileSpacingX.value), spY = parseInt(tileSpacingY.value);
+                for(let y=-spY; y<imgH+spY; y+=spY) for(let x=-spX; x<imgW+spX; x+=spX) {
+                    ctx.save(); ctx.translate(x,y); if(rotation) ctx.rotate(rotation); ctx.fillText(text,0,0); ctx.restore();
+                }
+            } else {
+                let pos;
+                if(positionMode==='free') {
+                    pos = { x: imgW/2 + freeWatermarkX, y: imgH/2 + freeWatermarkY };
+                } else {
+                    const tw = ctx.measureText(text).width, th = fontSize;
+                    pos = getGridPosition(imgW, imgH, tw, th, margin);
+                }
+                ctx.save(); ctx.translate(pos.x, pos.y); if(rotation) ctx.rotate(rotation); ctx.fillText(text,0,0); ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function drawImageWatermark(ctx, imgW, imgH, isTile) {
+            if(!watermarkImage) return;
+            const scale = parseInt(wmScale.value)/100;
+            const opacity = parseInt(wmOpacity.value)/100;
+            const rotation = parseInt(wmRotation.value)*Math.PI/180;
+            const margin = parseInt(marginSlider.value);
+            const wmW = watermarkImage.naturalWidth*scale, wmH = watermarkImage.naturalHeight*scale;
+            if(wmW<1||wmH<1) return;
+            ctx.save(); ctx.globalAlpha = opacity;
+            if(isTile) {
+                const spX = parseInt(tileSpacingX.value), spY = parseInt(tileSpacingY.value);
+                for(let y=-spY; y<imgH+spY; y+=spY) for(let x=-spX; x<imgW+spX; x+=spX) {
+                    ctx.save(); ctx.translate(x,y); if(rotation) ctx.rotate(rotation); ctx.drawImage(watermarkImage,-wmW/2,-wmH/2,wmW,wmH); ctx.restore();
+                }
+            } else {
+                let pos;
+                if(positionMode==='free') {
+                    pos = { x: imgW/2 + freeWatermarkX, y: imgH/2 + freeWatermarkY };
+                } else {
+                    pos = getGridPosition(imgW, imgH, wmW, wmH, margin);
+                }
+                ctx.save(); ctx.translate(pos.x, pos.y); if(rotation) ctx.rotate(rotation); ctx.drawImage(watermarkImage,-wmW/2,-wmH/2,wmW,wmH); ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function getGridPosition(imgW, imgH, elemW, elemH, margin) {
+            let x,y; const hW=elemW/2, hH=elemH/2;
+            switch(selectedPosition) {
+                case 'top-left': x=margin+hW; y=margin+hH; break;
+                case 'top-center': x=imgW/2; y=margin+hH; break;
+                case 'top-right': x=imgW-margin-hW; y=margin+hH; break;
+                case 'middle-left': x=margin+hW; y=imgH/2; break;
+                case 'center': x=imgW/2; y=imgH/2; break;
+                case 'middle-right': x=imgW-margin-hW; y=imgH/2; break;
+                case 'bottom-left': x=margin+hW; y=imgH-margin-hH; break;
+                case 'bottom-center': x=imgW/2; y=imgH-margin-hH; break;
+                case 'bottom-right': x=imgW-margin-hW; y=imgH-margin-hH; break;
+                default: x=imgW/2; y=imgH/2;
+            }
+            return {x:Math.max(hW,Math.min(imgW-hW,x)), y:Math.max(hH,Math.min(imgH-hH,y))};
+        }
+
+        function setupFreeDrag() {
+            previewCanvas.style.cursor = positionMode==='free' && !tileMode.checked ? 'move' : '';
+            if(positionMode!=='free' || tileMode.checked) return;
+            previewCanvas.onmousedown = function(e) {
+                if(!originalImage) return;
+                isDragging = true;
+                updateFreePosFromEvent(e);
+                e.preventDefault();
+            };
+            window.addEventListener('mousemove', function(e) {
+                if(!isDragging) return;
+                updateFreePosFromEvent(e);
+            });
+            window.addEventListener('mouseup', function() { isDragging = false; });
+        }
+
+        function updateFreePosFromEvent(e) {
+            const rect = previewCanvas.getBoundingClientRect();
+            const scaleX = previewCanvas.width / rect.width;
+            const scaleY = previewCanvas.height / rect.height;
+            const canvasX = (e.clientX - rect.left) * scaleX;
+            const canvasY = (e.clientY - rect.top) * scaleY;
+            freeWatermarkX = Math.round(canvasX - originalImage.naturalWidth/2);
+            freeWatermarkY = Math.round(canvasY - originalImage.naturalHeight/2);
+            freePosX.value = freeWatermarkX;
+            freePosY.value = freeWatermarkY;
+            renderWatermark();
+        }
+
+        function resetFreePosition() {
+            freeWatermarkX = 0; freeWatermarkY = 0;
+            freePosX.value = 0; freePosY.value = 0;
+            renderWatermark();
+        }
+
+        // 上传主图
+        uploadArea.addEventListener('click', e=>{ if(e.target!==btnRemoveImage&&!btnRemoveImage.contains(e.target)) fileInput.click(); });
+        fileInput.addEventListener('change', e=>{ if(e.target.files[0]) loadMainImage(e.target.files[0]); });
+        btnRemoveImage.addEventListener('click', e=>{ e.stopPropagation(); removeMainImage(); });
+        uploadArea.addEventListener('dragover', e=>{ e.preventDefault(); uploadArea.classList.add('drag-over'); });
+        uploadArea.addEventListener('dragleave', ()=>{ uploadArea.classList.remove('drag-over'); });
+        uploadArea.addEventListener('drop', e=>{ e.preventDefault(); uploadArea.classList.remove('drag-over'); if(e.dataTransfer.files[0]) loadMainImage(e.dataTransfer.files[0]); });
+
+        function loadMainImage(file) {
+            if(!file.type.startsWith('image/')) { showToast('请上传图片','error'); return; }
+            originalFile = file;
+            const reader = new FileReader();
+            reader.onload = ev=>{
+                const img = new Image();
+                img.onload = ()=>{
+                    originalImage = img;
+                    uploadThumb.src = ev.target.result;
+                    uploadPlaceholder.style.display='none'; uploadHasImage.style.display='';
+                    uploadArea.classList.add('has-image');
+                    uploadImageInfo.textContent = img.naturalWidth+'×'+img.naturalHeight+' | '+formatFileSize(file.size);
+                    resetFreePosition();
+                    renderWatermark();
+                    showToast('图片已加载','success');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeMainImage() {
+            originalImage=null; originalFile=null; fileInput.value='';
+            uploadPlaceholder.style.display=''; uploadHasImage.style.display='none';
+            uploadArea.classList.remove('has-image');
+            previewCanvas.style.display='none'; previewPlaceholder.style.display='';
+            previewInfoBar.style.display='none';
+            renderCanvas.width=0; renderCanvas.height=0;
+        }
+
+        // 水印图片上传
+        watermarkUploadArea.addEventListener('click', e=>{ if(e.target!==btnRemoveWm) watermarkFileInput.click(); });
+        watermarkFileInput.addEventListener('change', e=>{ if(e.target.files[0]) loadWatermarkImage(e.target.files[0]); });
+        btnRemoveWm.addEventListener('click', e=>{ e.stopPropagation(); removeWatermarkImage(); });
+
+        function loadWatermarkImage(file) {
+            if(!file.type.startsWith('image/')) { showToast('请上传图片','error'); return; }
+            const reader = new FileReader();
+            reader.onload = ev=>{
+                const img = new Image();
+                img.onload = ()=>{ watermarkImage=img; wmThumb.src=ev.target.result; wmUploadPlaceholder.style.display='none'; wmUploadHasImage.style.display=''; renderWatermark(); };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        function removeWatermarkImage() { watermarkImage=null; watermarkFileInput.value=''; wmUploadPlaceholder.style.display=''; wmUploadHasImage.style.display='none'; renderWatermark(); }
+
+        // 标签切换
+        tabBtns.forEach(b=> b.addEventListener('click', ()=>{
+            tabBtns.forEach(x=>x.classList.remove('active')); b.classList.add('active');
+            currentTab = b.dataset.tab;
+            textSettings.style.display = currentTab==='text'?'':'none';
+            imageSettings.style.display = currentTab==='image'?'':'none';
+            renderWatermark();
+        }));
+
+        // 平铺切换
+        tileMode.addEventListener('change', ()=>{
+            tileSpacingGroup.style.display = tileMode.checked?'':'none';
+            if(tileMode.checked) { positionModeGroup.style.opacity='0.5'; positionModeGroup.style.pointerEvents='none'; }
+            else { positionModeGroup.style.opacity='1'; positionModeGroup.style.pointerEvents='auto'; }
+            renderWatermark();
+        });
+
+        // 定位模式切换
+        document.querySelectorAll('[data-posmode]').forEach(btn=>{
+            btn.addEventListener('click', ()=>{
+                document.querySelectorAll('[data-posmode]').forEach(b=>b.classList.remove('active'));
+                btn.classList.add('active');
+                positionMode = btn.dataset.posmode;
+                if(positionMode==='free') {
+                    gridPositionPanel.style.display='none'; freePositionPanel.style.display='';
+                    previewCanvas.style.cursor='move';
+                } else {
+                    gridPositionPanel.style.display=''; freePositionPanel.style.display='none';
+                    previewCanvas.style.cursor='';
+                }
+                setupFreeDrag();
+                renderWatermark();
+            });
+        });
+
+        // 九宫格
+        positionGrid.querySelectorAll('.position-cell').forEach(cell=>{
+            cell.addEventListener('click', ()=>{
+                positionGrid.querySelectorAll('.position-cell').forEach(c=>c.classList.remove('active'));
+                cell.classList.add('active');
+                selectedPosition = cell.dataset.pos;
+                renderWatermark();
+            });
+        });
+
+        // 自由定位输入
+        freePosX.addEventListener('input', ()=>{ freeWatermarkX = parseInt(freePosX.value)||0; renderWatermark(); });
+        freePosY.addEventListener('input', ()=>{ freeWatermarkY = parseInt(freePosY.value)||0; renderWatermark(); });
+        resetFreePos.addEventListener('click', resetFreePosition);
+
+        // 渐变开关
+        gradientEnabled.addEventListener('change', ()=>{
+            gradientSettings.style.display = gradientEnabled.checked?'':'none';
+            solidColorSettings.style.display = gradientEnabled.checked?'none':'';
+            renderWatermark();
+        });
+        [gradientColor1, gradientColor2].forEach(el=> el.addEventListener('input', renderWatermark));
+        gradientAngle.addEventListener('input', ()=>{ gradientAngleVal.textContent = gradientAngle.value+'°'; renderWatermark(); });
+
+        // 其他控件
+        watermarkText.addEventListener('input', renderWatermark);
+        fontSizeSlider.addEventListener('input', ()=>{ fontSizeVal.textContent=fontSizeSlider.value+'px'; renderWatermark(); });
+        fontFamily.addEventListener('change', renderWatermark);
+        textColor.addEventListener('input', ()=>{ textColorHex.value=textColor.value; renderWatermark(); });
+        textColorHex.addEventListener('input', ()=>{ if(/^#[0-9a-fA-F]{6}$/.test(textColorHex.value.trim())){ textColor.value=textColorHex.value; renderWatermark(); } });
+        textOpacity.addEventListener('input', ()=>{ textOpacityVal.textContent=textOpacity.value+'%'; renderWatermark(); });
+        textRotation.addEventListener('input', ()=>{ textRotationVal.textContent=textRotation.value+'°'; renderWatermark(); });
+        wmScale.addEventListener('input', ()=>{ wmScaleVal.textContent=wmScale.value+'%'; renderWatermark(); });
+        wmOpacity.addEventListener('input', ()=>{ wmOpacityVal.textContent=wmOpacity.value+'%'; renderWatermark(); });
+        wmRotation.addEventListener('input', ()=>{ wmRotationVal.textContent=wmRotation.value+'°'; renderWatermark(); });
+        tileSpacingX.addEventListener('input', ()=>{ tileSpacingXVal.textContent=tileSpacingX.value+'px'; renderWatermark(); });
+        tileSpacingY.addEventListener('input', ()=>{ tileSpacingYVal.textContent=tileSpacingY.value+'px'; renderWatermark(); });
+        marginSlider.addEventListener('input', ()=>{ marginVal.textContent=marginSlider.value+'px'; renderWatermark(); });
+
+        presetTextChips.querySelectorAll('.preset-chip').forEach(chip=> chip.addEventListener('click', ()=>{
+            presetTextChips.querySelectorAll('.preset-chip').forEach(c=>c.classList.remove('active-preset'));
+            chip.classList.add('active-preset'); watermarkText.value = chip.dataset.text; renderWatermark();
+        }));
+        presetColorDots.querySelectorAll('.preset-color-dot').forEach(dot=> dot.addEventListener('click', ()=>{
+            const color = dot.dataset.color; textColor.value=color; textColorHex.value=color;
+            presetColorDots.querySelectorAll('.preset-color-dot').forEach(d=>d.classList.remove('active'));
+            dot.classList.add('active'); renderWatermark();
+        }));
+
+        btnDownload.addEventListener('click', ()=>{
+            if(!originalImage) { showToast('请先上传图片','error'); return; }
+            const fmt = getDownloadFormat();
+            const mime = fmt==='jpeg'?'image/jpeg':'image/png';
+            const dataUrl = renderCanvas.toDataURL(mime, fmt==='jpeg'?0.9:1);
+            const ts = new Date().toISOString().slice(0,19).replace(/[-:T]/g,'');
+            const link = document.createElement('a'); link.download=`watermarked_${ts}.${fmt==='jpeg'?'jpg':'png'}`; link.href=dataUrl; link.click();
+            showToast('下载已开始','success');
+        });
+
+        btnReset.addEventListener('click', ()=>{
+            removeMainImage(); removeWatermarkImage();
+            watermarkText.value='© 版权所有'; fontSizeSlider.value=40; fontSizeVal.textContent='40px';
+            fontFamily.value='PingFang SC, Microsoft YaHei, sans-serif';
+            textColor.value='#000000'; textColorHex.value='#000000';
+            textOpacity.value=60; textOpacityVal.textContent='60%';
+            textRotation.value=0; textRotationVal.textContent='0°';
+            gradientEnabled.checked=false; gradientSettings.style.display='none'; solidColorSettings.style.display='';
+            tileMode.checked=false; tileSpacingGroup.style.display='none'; positionModeGroup.style.opacity='1'; positionModeGroup.style.pointerEvents='auto';
+            document.querySelector('[data-posmode="grid"]').classList.add('active');
+            document.querySelector('[data-posmode="free"]').classList.remove('active');
+            positionMode='grid'; gridPositionPanel.style.display=''; freePositionPanel.style.display='none';
+            selectedPosition='center';
+            positionGrid.querySelectorAll('.position-cell').forEach(c=>c.classList.remove('active'));
+            positionGrid.querySelector('[data-pos="center"]').classList.add('active');
+            marginSlider.value=30; marginVal.textContent='30px';
+            tileSpacingX.value=180; tileSpacingY.value=180;
+            wmScale.value=50; wmOpacity.value=60; wmRotation.value=0;
+            resetFreePosition();
+            document.querySelector('input[name="downloadFormat"][value="png"]').checked=true;
+            renderCanvas.width=0; renderCanvas.height=0;
+            showToast('已重置所有设置');
+        });
+
+        document.addEventListener('keydown', e=>{
+            if((e.ctrlKey||e.metaKey) && e.key==='s') { e.preventDefault(); btnDownload.click(); }
+            if((e.ctrlKey||e.metaKey) && e.key==='z') { e.preventDefault(); btnReset.click(); }
+        });
+
+        window.addEventListener('resize', ()=>{ if(originalImage) renderWatermark(); });
+        setupFreeDrag();
+    })();
+</script>
+</body>
+</html>
