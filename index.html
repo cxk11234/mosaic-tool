@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>马赛克工具 - 在线图片处理</title>
+    <style>
+        :root {
+            --bg: #f0f4f8;
+            --card: #ffffff;
+            --text: #1a202c;
+            --accent: #5c4ce8;
+            --border: #e2e8f0;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(160deg, #e8edf5 0%, #f0f4f8 30%, #eef1f8 60%, #f5f7fb 100%);
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            width: 100%;
+            background: var(--card);
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.12);
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--gradient);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            box-shadow: 0 8px 20px rgba(92, 76, 232, 0.35);
+        }
+
+        .logo h1 {
+            font-size: 22px;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .logo p {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .lang-select {
+            padding: 10px 36px 10px 16px;
+            border-radius: 30px;
+            border: 2px solid var(--border);
+            background: #f8fafc;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='3'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+        }
+
+        .canvas-area {
+            background: #fafbfc;
+            border: 2px dashed #dce3eb;
+            border-radius: 20px;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            cursor: crosshair;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            max-width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .placeholder {
+            color: #94a3b8;
+            font-size: 16px;
+            text-align: center;
+            padding: 60px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 16px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 28px;
+            border: none;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-upload {
+            background: white;
+            border: 2px solid #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-upload:hover {
+            border-color: #5c4ce8;
+            background: #f5f3ff;
+        }
+
+        .btn-tool {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-tool.active {
+            background: #5c4ce8;
+            color: white;
+            box-shadow: 0 4px 12px rgba(92, 76, 232, 0.35);
+        }
+
+        .btn-apply {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-undo {
+            background: white;
+            border: 1.5px solid #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-clear {
+            background: #fff5f5;
+            border: 1.5px solid #fecaca;
+            color: #dc2626;
+        }
+
+        .btn-download {
+            background: #1e293b;
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .slider-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 8px 14px;
+            border-radius: 24px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .slider-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            white-space: nowrap;
+        }
+
+        input[type="range"] {
+            width: 70px;
+            accent-color: #5c4ce8;
+        }
+
+        .slider-group span {
+            font-weight: 700;
+            font-size: 13px;
+            min-width: 28px;
+            color: #1e293b;
+        }
+
+        .tip {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 12px;
+        }
+
+        @media (max-width: 768px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .control-group {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部 -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">🧩</div>
+                <div>
+                    <h1 id="logoTitle">马赛克 Pro</h1>
+                    <p id="logoSub">像素化 · 隐私保护工具</p>
+                </div>
+            </div>
+            <select class="lang-select" id="langSelect">
+                <option value="zh-CN">🇨🇳 简体中文</option>
+                <option value="en">🇺🇸 English</option>
+                <option value="ja">🇯🇵 日本語</option>
+                <option value="ko">🇰🇷 한국어</option>
+                <option value="fr">🇫🇷 Français</option>
+                <option value="de">🇩🇪 Deutsch</option>
+                <option value="es">🇪🇸 Español</option>
+                <option value="pt">🇧🇷 Português</option>
+            </select>
+        </div>
+
+        <!-- 画布 -->
+        <div class="canvas-area" id="canvasWrapper">
+            <canvas id="imageCanvas" style="display:none;"></canvas>
+            <div class="placeholder" id="placeholder">📷 请上传一张图片开始编辑</div>
+        </div>
+
+        <!-- 工具栏 -->
+        <div class="toolbar">
+            <button class="btn btn-upload" onclick="document.getElementById('fileInput').click()">
+                📁 <span id="txtUpload">选择图片</span>
+            </button>
+            <input type="file" id="fileInput" accept="image/*" style="display:none;">
+
+            <div class="control-group">
+                <button class="btn btn-tool active" data-tool="brush" id="btnBrush">🖌️ 画笔</button>
+                <button class="btn btn-tool" data-tool="select" id="btnSelect">⬜ 框选</button>
+
+                <div id="shapeGroup" style="display:none;display:flex;gap:4px;">
+                    <button class="btn btn-tool active" data-shape="rect" style="padding:8px 14px;">⬛ 方形</button>
+                    <button class="btn btn-tool" data-shape="circle" style="padding:8px 14px;">⚪ 圆形</button>
+                </div>
+
+                <div class="slider-group" id="brushSizeGroup">
+                    <label>🖌️ 画笔</label>
+                    <input type="range" id="brushSizeSlider" min="6" max="70" value="24">
+                    <span id="brushSizeValue">24</span>
+                </div>
+
+                <div class="slider-group">
+                    <label>🔲 块大小</label>
+                    <input type="range" id="blockSizeSlider" min="3" max="30" value="10">
+                    <span id="blockSizeValue">10</span>
+                </div>
+
+                <div class="slider-group">
+                    <label>💧 透明度</label>
+                    <input type="range" id="opacitySlider" min="10" max="100" value="100">
+                    <span id="opacityValue">100%</span>
+                </div>
+
+                <button class="btn btn-undo" id="undoBtn">↩️ 撤销</button>
+                <button class="btn btn-apply" id="applyBtn" style="display:none;">✅ 应用马赛克</button>
+                <button class="btn btn-clear" id="clearBtn">↺ 清除</button>
+                <button class="btn btn-download" id="downloadBtn">⬇️ 下载</button>
+            </div>
+        </div>
+        <div class="tip" id="tipText">💡 画笔模式：直接涂抹。框选模式：拖动选区后点"应用"。Ctrl+Z 撤销。</div>
+    </div>
+
+    <script>
+        // ==================== 多语言 ====================
+        const i18n = {
+            'zh-CN': { logoTitle: '马赛克 Pro', logoSub: '像素化 · 隐私保护工具', upload: '选择图片', placeholder: '📷 请上传一张图片开始编辑', tip: '💡 画笔模式：直接涂抹。框选模式：拖动选区后点"应用"。Ctrl+Z 撤销。', noImage: '请先上传图片', noSelect: '请先框选区域', smallSelect: '选区太小' },
+            'en': { logoTitle: 'Mosaic Pro', logoSub: 'Pixelate · Privacy Tool', upload: 'Select Image', placeholder: '📷 Upload an image to start', tip: '💡 Brush: drag to apply. Selection: draw area then click Apply. Ctrl+Z to undo.', noImage: 'Please upload an image first', noSelect: 'Please draw a selection area', smallSelect: 'Selection too small' },
+            'ja': { logoTitle: 'モザイク Pro', logoSub: 'ピクセル化ツール', upload: '画像を選択', placeholder: '📷 画像をアップロードしてください', tip: '💡 ブラシ：ドラッグで適用。選択：範囲を描いて適用。Ctrl+Zで元に戻す。', noImage: '画像を先にアップロードしてください', noSelect: '選択範囲を描いてください', smallSelect: '選択範囲が小さすぎます' },
+            'ko': { logoTitle: '모자이크 Pro', logoSub: '픽셀화 도구', upload: '이미지 선택', placeholder: '📷 이미지를 업로드하세요', tip: '💡 브러시: 드래그하여 적용. 선택: 영역 그리고 적용. Ctrl+Z 실행 취소.', noImage: '이미지를 먼저 업로드하세요', noSelect: '선택 영역을 그려주세요', smallSelect: '선택 영역이 너무 작습니다' },
+            'fr': { logoTitle: 'Mosaïque Pro', logoSub: 'Outil de pixelisation', upload: 'Choisir image', placeholder: '📷 Téléchargez une image', tip: '💡 Pinceau : glissez. Sélection : zone puis Appliquer. Ctrl+Z annuler.', noImage: 'Veuillez télécharger une image', noSelect: 'Dessinez une zone de sélection', smallSelect: 'Sélection trop petite' },
+            'de': { logoTitle: 'Mosaik Pro', logoSub: 'Pixelierungs-Tool', upload: 'Bild wählen', placeholder: '📷 Bild hochladen', tip: '💡 Pinsel: ziehen. Auswahl: Bereich dann Anwenden. Strg+Z rückgängig.', noImage: 'Bitte Bild hochladen', noSelect: 'Bitte Auswahlbereich zeichnen', smallSelect: 'Auswahl zu klein' },
+            'es': { logoTitle: 'Mosaico Pro', logoSub: 'Herramienta de pixelado', upload: 'Seleccionar imagen', placeholder: '📷 Sube una imagen', tip: '💡 Pincel: arrastra. Selección: área y Aplicar. Ctrl+Z deshacer.', noImage: 'Por favor sube una imagen', noSelect: 'Dibuja un área de selección', smallSelect: 'Selección muy pequeña' },
+            'pt': { logoTitle: 'Mosaico Pro', logoSub: 'Ferramenta de pixelização', upload: 'Selecionar imagem', placeholder: '📷 Envie uma imagem', tip: '💡 Pincel: arraste. Seleção: área e Aplicar. Ctrl+Z desfazer.', noImage: 'Por favor envie uma imagem', noSelect: 'Desenhe uma área de seleção', smallSelect: 'Seleção muito pequena' }
+        };
+
+        let lang = 'zh-CN';
+
+        function t(key) { return i18n[lang] && i18n[lang][key] || i18n['en'][key] || key; }
+
+        function updateLang() {
+            document.getElementById('logoTitle').textContent = t('logoTitle');
+            document.getElementById('logoSub').textContent = t('logoSub');
+            document.getElementById('txtUpload').textContent = t('upload');
+            document.getElementById('placeholder').textContent = t('placeholder');
+            document.getElementById('tipText').textContent = t('tip');
+        }
+
+        document.getElementById('langSelect').addEventListener('change', function() {
+            lang = this.value;
+            updateLang();
+        });
+
+        // ==================== 核心逻辑 ====================
+        const canvas = document.getElementById('imageCanvas');
+        const ctx = canvas.getContext('2d');
+        const fileInput = document.getElementById('fileInput');
+        const canvasWrapper = document.getElementById('canvasWrapper');
+        const placeholder = document.getElementById('placeholder');
+
+        let originalImage = null;
+        let imageLoaded = false;
+        let currentTool = 'brush';
+        let currentShape = 'rect';
+        let blockSize = 10;
+        let brushSize = 24;
+        let opacity = 1.0;
+        let baseImageData = null;
+        let workingImageData = null;
+
+        // 历史记录
+        const MAX_HISTORY = 50;
+        let historyStack = [];
+        let historyIndex = -1;
+
+        function cloneImageData(imgData) {
+            return new ImageData(new Uint8ClampedArray(imgData.data), imgData.width, imgData.height);
+        }
+
+        function pushHistory() {
+            if (!workingImageData) return;
+            if (historyIndex < historyStack.length - 1) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+            }
+            historyStack.push(cloneImageData(workingImageData));
+            historyIndex++;
+            if (historyStack.length > MAX_HISTORY) {
+                historyStack.shift();
+                historyIndex--;
+            }
+        }
+
+        function undo() {
+            if (historyIndex <= 0) return;
+            historyIndex--;
+            workingImageData = cloneImageData(historyStack[historyIndex]);
+            ctx.putImageData(workingImageData, 0, 0);
+            drawSelectionOverlay();
+        }
+
+        // 交互状态
+        let isDrawing = false;
+        let isSelecting = false;
+        let selectionStart = null;
+        let currentSelection = null;
+
+        // ==================== UI 更新 ====================
+        function updateToolUI() {
+            const shapeGroup = document.getElementById('shapeGroup');
+            const brushGroup = document.getElementById('brushSizeGroup');
+            const applyBtn = document.getElementById('applyBtn');
+
+            document.querySelectorAll('[data-tool]').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-tool="${currentTool}"]`)?.classList.add('active');
+
+            if (currentTool === 'brush') {
+                brushGroup.style.display = 'flex';
+                shapeGroup.style.display = 'none';
+                applyBtn.style.display = 'none';
+            } else {
+                brushGroup.style.display = 'none';
+                shapeGroup.style.display = 'flex';
+                applyBtn.style.display = 'inline-flex';
+            }
+        }
+
+        document.querySelectorAll('[data-tool]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentTool = this.dataset.tool;
+                clearSelection();
+                updateToolUI();
+            });
+        });
+
+        document.querySelectorAll('[data-shape]').forEach(btn => {
+            btn.addEventListener('click', function() {
+                currentShape = this.dataset.shape;
+                document.querySelectorAll('[data-shape]').forEach(b => b.classList.remove('active'));
+                this.classList.add('active');
+                if (currentSelection) {
+                    currentSelection.shape = currentShape;
+                    drawSelectionOverlay();
+                }
+            });
+        });
+
+        document.getElementById('blockSizeSlider').addEventListener('input', function() {
+            blockSize = parseInt(this.value);
+            document.getElementById('blockSizeValue').textContent = blockSize;
+        });
+
+        document.getElementById('brushSizeSlider').addEventListener('input', function() {
+            brushSize = parseInt(this.value);
+            document.getElementById('brushSizeValue').textContent = brushSize;
+        });
+
+        document.getElementById('opacitySlider').addEventListener('input', function() {
+            opacity = parseInt(this.value) / 100;
+            document.getElementById('opacityValue').textContent = this.value + '%';
+        });
+
+        document.getElementById('undoBtn').addEventListener('click', undo);
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            if (!imageLoaded) return;
+            workingImageData = cloneImageData(baseImageData);
+            ctx.putImageData(workingImageData, 0, 0);
+            historyStack = [cloneImageData(workingImageData)];
+            historyIndex = 0;
+            clearSelection();
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            if (!imageLoaded) return alert(t('noImage'));
+            const link = document.createElement('a');
+            link.download = 'mosaic-' + Date.now() + '.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'z') { e.preventDefault();
+                undo(); }
+        });
+
+        // ==================== 图片加载 ====================
+        fileInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const img = new Image();
+                img.onload = function() {
+                    originalImage = img;
+                    imageLoaded = true;
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    canvas.style.maxWidth = '100%';
+                    canvas.style.height = 'auto';
+                    ctx.drawImage(img, 0, 0);
+                    baseImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    workingImageData = cloneImageData(baseImageData);
+                    historyStack = [cloneImageData(workingImageData)];
+                    historyIndex = 0;
+                    placeholder.style.display = 'none';
+                    canvas.style.display = 'block';
+                    clearSelection();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        canvasWrapper.addEventListener('click', function(e) {
+            if (e.target === canvasWrapper || e.target === placeholder) {
+                fileInput.click();
+            }
+        });
+
+        // ==================== 选区 ====================
+        function clearSelection() {
+            currentSelection = null;
+            selectionStart = null;
+            isSelecting = false;
+            if (imageLoaded && workingImageData) {
+                ctx.putImageData(workingImageData, 0, 0);
+            }
+        }
+
+        function drawSelectionOverlay() {
+            if (!imageLoaded || !workingImageData) return;
+            ctx.putImageData(workingImageData, 0, 0);
+            if (currentSelection && currentTool === 'select') {
+                const { startX, startY, endX, endY, shape } = currentSelection;
+                const x = Math.min(startX, endX);
+                const y = Math.min(startY, endY);
+                const w = Math.abs(endX - startX);
+                const h = Math.abs(endY - startY);
+                ctx.save();
+                ctx.strokeStyle = '#5c4ce8';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([8, 5]);
+                if (shape === 'rect') {
+                    ctx.strokeRect(x, y, w, h);
+                } else {
+                    ctx.beginPath();
+                    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // ==================== 马赛克 ====================
+        function isInsideSelection(px, py) {
+            if (!currentSelection) return false;
+            const { startX, startY, endX, endY, shape } = currentSelection;
+            const left = Math.min(startX, endX);
+            const top = Math.min(startY, endY);
+            const right = Math.max(startX, endX);
+            const bottom = Math.max(startY, endY);
+            if (shape === 'rect') return px >= left && px <= right && py >= top && py <= bottom;
+            const cx = (startX + endX) / 2;
+            const cy = (startY + endY) / 2;
+            const rx = Math.abs(endX - startX) / 2;
+            const ry = Math.abs(endY - startY) / 2;
+            if (rx < 1 || ry < 1) return false;
+            return ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1;
+        }
+
+        function applyBrush(x, y) {
+            const r = Math.floor(brushSize / 2);
+            const sx = Math.max(0, x - r);
+            const sy = Math.max(0, y - r);
+            const w = Math.min(canvas.width, x + r) - sx;
+            const h = Math.min(canvas.height, y + r) - sy;
+            if (w <= 0 || h <= 0) return;
+            applyMosaic(sx, sy, w, h);
+            ctx.putImageData(workingImageData, 0, 0);
+        }
+
+        function applyMosaic(sx, sy, w, h) {
+            const imgData = workingImageData;
+            const data = imgData.data;
+            const width = canvas.width;
+            const origData = baseImageData.data;
+            const bSize = blockSize;
+            const map = new Map();
+            for (let dy = sy; dy < sy + h; dy++) {
+                for (let dx = sx; dx < sx + w; dx++) {
+                    if (dx < 0 || dx >= width || dy < 0 || dy >= canvas.height) continue;
+                    const bx = Math.floor(dx / bSize) * bSize;
+                    const by = Math.floor(dy / bSize) * bSize;
+                    const key = bx + ',' + by;
+                    let avg;
+                    if (map.has(key)) {
+                        avg = map.get(key);
+                    } else {
+                        let rs = 0,
+                            gs = 0,
+                            bs = 0,
+                            cnt = 0;
+                        const ex = Math.min(bx + bSize, width);
+                        const ey = Math.min(by + bSize, canvas.height);
+                        for (let yy = by; yy < ey; yy++)
+                            for (let xx = bx; xx < ex; xx++) {
+                                const i = (yy * width + xx) * 4;
+                                rs += origData[i];
+                                gs += origData[i + 1];
+                                bs += origData[i + 2];
+                                cnt++;
+                            }
+                        avg = { r: Math.floor(rs / cnt), g: Math.floor(gs / cnt), b: Math.floor(bs / cnt) };
+                        map.set(key, avg);
+                    }
+                    const idx = (dy * width + dx) * 4;
+                    data[idx] = Math.round(avg.r * opacity + origData[idx] * (1 - opacity));
+                    data[idx + 1] = Math.round(avg.g * opacity + origData[idx + 1] * (1 - opacity));
+                    data[idx + 2] = Math.round(avg.b * opacity + origData[idx + 2] * (1 - opacity));
+                }
+            }
+        }
+
+        document.getElementById('applyBtn').addEventListener('click', function() {
+            if (!imageLoaded) return alert(t('noImage'));
+            if (!currentSelection) return alert(t('noSelect'));
+            const { startX, startY, endX, endY } = currentSelection;
+            const w = Math.abs(endX - startX);
+            const h = Math.abs(endY - startY);
+            if (w < 5 || h < 5) return alert(t('smallSelect'));
+            const x = Math.min(startX, endX);
+            const y = Math.min(startY, endY);
+            applyMosaic(x, y, w, h);
+            ctx.putImageData(workingImageData, 0, 0);
+            pushHistory();
+            clearSelection();
+        });
+
+        // ==================== 鼠标/触摸事件 ====================
+        function getCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let cx, cy;
+            if (e.touches) {
+                cx = e.touches[0].clientX;
+                cy = e.touches[0].clientY;
+            } else {
+                cx = e.clientX;
+                cy = e.clientY;
+            }
+            return { x: Math.floor((cx - rect.left) * scaleX), y: Math.floor((cy - rect.top) * scaleY) };
+        }
+
+        canvas.addEventListener('mousedown', function(e) {
+            if (!imageLoaded) return;
+            e.preventDefault();
+            const coords = getCoords(e);
+            if (currentTool === 'brush') {
+                isDrawing = true;
+                applyBrush(coords.x, coords.y);
+            } else {
+                isSelecting = true;
+                selectionStart = coords;
+                currentSelection = { startX: coords.x, startY: coords.y, endX: coords.x, endY: coords.y,
+                    shape: currentShape };
+                drawSelectionOverlay();
+            }
+        });
+
+        canvas.addEventListener('mousemove', function(e) {
+            if (!imageLoaded) return;
+            e.preventDefault();
+            const coords = getCoords(e);
+            if (currentTool === 'brush' && isDrawing) {
+                applyBrush(coords.x, coords.y);
+            } else if (currentTool === 'select' && isSelecting) {
+                currentSelection.endX = coords.x;
+                currentSelection.endY = coords.y;
+                drawSelectionOverlay();
+            }
+        });
+
+        canvas.addEventListener('mouseup', function() {
+            if (isDrawing) { isDrawing = false;
+                pushHistory(); }
+            if (isSelecting) isSelecting = false;
+        });
+
+        canvas.addEventListener('touchstart', function(e) { e.preventDefault();
+            canvas.dispatchEvent(new MouseEvent('mousedown', { clientX: e.touches[0].clientX, clientY: e.touches[0]
+                    .clientY })); });
+        canvas.addEventListener('touchmove', function(e) { e.preventDefault();
+            canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: e.touches[0].clientX, clientY: e.touches[0]
+                    .clientY })); });
+        canvas.addEventListener('touchend', function() { canvas.dispatchEvent(new MouseEvent('mouseup')); });
+
+        // 拖拽上传
+        canvasWrapper.addEventListener('dragover', function(e) { e.preventDefault(); });
+        canvasWrapper.addEventListener('drop', function(e) {
+            e.preventDefault();
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                fileInput.files = dt.files;
+                fileInput.dispatchEvent(new Event('change'));
+            }
+        });
+
+        // 初始化
+        updateToolUI();
+        updateLang();
+    </script>
+</body>
+</html>
